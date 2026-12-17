@@ -8,7 +8,7 @@ It's completely useless
 ## How to Build
 
 ### Prerequisites
-- Go 1.x or later
+- Go 1.22 or later
 - .NET 8 SDK (for the UI)
 
 ### Build Everything
@@ -35,7 +35,7 @@ bz.exe -input <input_file> [-output <output_file>] [-factor <multiplier>] [-mode
 ```
 - `-input` or `-i`: Path to the input file (required)
 - `-output` or `-o`: Path to the output file (default: `<input>.bigzip`)
-- `-factor` or `-f`: Size multiplier (must be >= 1.0, default: 1.0, but will be adjusted to minimum required)
+- `-factor` or `-f`: Size multiplier (must be >= 1.0, default: 5.0, but will be raised to header plus original size if smaller)
 - `-mode`: Inflation mode: `repeat`, `zero`, or `random` (default: `repeat`)
 - `-force`: Overwrite existing output file
 

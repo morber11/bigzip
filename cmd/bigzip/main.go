@@ -191,8 +191,9 @@ func parseFlags() *config {
 	inputShort := flag.String("i", "", "Input file path (short)")
 	outputLong := flag.String("output", "", "Output file path (defaults to <name>.bigzip next to input)")
 	outputShort := flag.String("o", "", "Output file path (short)")
-	factorLong := flag.Float64("factor", 0.0, "Size multiplier")
-	factorShort := flag.Float64("f", 0.0, "Size multiplier (short)")
+	var factor float64
+	flag.Float64Var(&factor, "factor", 5.0, "Size multiplier")
+	flag.Float64Var(&factor, "f", 5.0, "Size multiplier (short)")
 	mode := flag.String("mode", "repeat", "Inflation mode: repeat|zero|random")
 	unbigLong := flag.Bool("unbigzip", false, "If set, restores a .bigzip file to its original content")
 	unbigShort := flag.Bool("uz", false, "If set, restores a .bigzip file to its original content (short)")
@@ -212,16 +213,6 @@ func parseFlags() *config {
 		output = *outputShort
 	} else {
 		output = *outputLong
-	}
-
-	// numeric flags: if short non-zero use short; else use long; factor defaults to 5.0
-	var factor float64
-	if *factorShort != 0.0 {
-		factor = *factorShort
-	} else if *factorLong != 0.0 {
-		factor = *factorLong
-	} else {
-		factor = 5.0
 	}
 
 	unbig := *unbigLong || *unbigShort
