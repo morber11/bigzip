@@ -316,3 +316,35 @@ func TestOverwriteProtection(t *testing.T) {
 		t.Fatalf("failed to compress with force: %v", err)
 	}
 }
+
+func TestUnbigzipOntoInputIsRefused(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "a.txt")
+	bigzipPath := filepath.Join(dir, "a.txt.bigzip")
+
+	if err := os.WriteFile(src, []byte("This is the original content."), 0644); err != nil {
+		t.Fatalf("failed to write source file: %v", err)
+	}
+
+	if err := run(&config{input: src, output: bigzipPath, factor: 2.0, mode: "repeat"}); err != nil {
+		t.Fatalf("failed to create bigzip: %v", err)
+	}
+
+	before, err := os.ReadFile(bigzipPath)
+	if err != nil {
+		t.Fatalf("failed to read bigzip: %v", err)
+	}
+
+	err = run(&config{input: bigzipPath, output: bigzipPath, unbig: true, force: true})
+	if err == nil {
+		t.Fatal("expected an error when output is the same file as input")
+	}
+
+	after, err := os.ReadFile(bigzipPath)
+	if err != nil {
+		t.Fatalf("failed to read bigzip after run: %v", err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Errorf("input file was modified: got %d bytes, want %d bytes", len(after), len(before))
+	}
+}

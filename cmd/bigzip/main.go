@@ -69,6 +69,14 @@ func run(cfg *config) error {
 			}
 		}
 
+		inInfo, err := os.Stat(cfg.input)
+		if err != nil {
+			return fmt.Errorf("failed to stat input: %w", err)
+		}
+		if outInfo, err := os.Stat(output); err == nil && os.SameFile(inInfo, outInfo) {
+			return errors.New("output must be a different file from the input")
+		}
+
 		if mode, err := unbigzip(cfg.input, output); err != nil {
 			return fmt.Errorf("unbigzip error: %w", err)
 		} else {
