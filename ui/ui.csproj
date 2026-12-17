@@ -10,6 +10,7 @@
     <PublishSingleFile>true</PublishSingleFile>
     <ApplicationIcon>Assets\favicon.ico</ApplicationIcon>
     <DebugType>none</DebugType>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="ui.Tests\**" />
