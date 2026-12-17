@@ -55,7 +55,6 @@ namespace BigZipUI.ViewModels
 
         private readonly IBigzipService _service = service;
         private readonly IDispatcher _dispatcher = dispatcher ?? new AvaloniaDispatcher();
-        private CancellationTokenSource? _cts;
 
         private string _lastInputPath = string.Empty;
 
@@ -97,12 +96,6 @@ namespace BigZipUI.ViewModels
             _lastInputPath = value;
         }
 
-        partial void OnIsRunningChanged(bool value)
-        {
-            RunCommand.NotifyCanExecuteChanged();
-            OnPropertyChanged(nameof(RunButtonText));
-        }
-
         partial void OnUnbigzipChanged(bool value)
         {
             if (!string.IsNullOrWhiteSpace(InputPath))
@@ -117,9 +110,6 @@ namespace BigZipUI.ViewModels
                 }
             }
         }
-
-        public string RunButtonText => IsRunning ? "Cancel" : "Run BigZip";
-
 
         [RelayCommand]
         private async Task BrowseInputAsync()
@@ -164,7 +154,8 @@ namespace BigZipUI.ViewModels
             }
         }
 
-        private async Task ExecuteRunAsync()
+        [RelayCommand(IncludeCancelCommand = true)]
+        private async Task RunAsync(CancellationToken cancellationToken)
         {
             var (isValid, forceOverwrite, outputExisted) = await ValidateInputsAsync();
             if (!isValid)
@@ -202,8 +193,7 @@ namespace BigZipUI.ViewModels
 
             try
             {
-                _cts = new CancellationTokenSource();
-                var result = await _service.RunAsync(options, _cts.Token, progress);
+                var result = await _service.RunAsync(options, cancellationToken, progress);
 
                 if (result.ExitCode == 0)
                 {
@@ -226,30 +216,7 @@ namespace BigZipUI.ViewModels
             finally
             {
                 ResetExecutionState();
-                _cts?.Dispose();
-                _cts = null;
             }
-        }
-
-        [RelayCommand]
-        private async Task RunAsync()
-        {
-            if (!IsRunning)
-            {
-                await ExecuteRunAsync();
-                return;
-            }
-
-            _dispatcher.Post(() =>
-            {
-                IsRunning = false;
-                ProgressVisible = false;
-                Progress = 0;
-                OnPropertyChanged(nameof(RunButtonText));
-                StatusMessage = "Cancelling...";
-            });
-
-            _cts?.Cancel();
         }
 
         private async Task<(bool isValid, bool forceOverwrite, bool outputExisted)> ValidateInputsAsync()
@@ -339,10 +306,7 @@ namespace BigZipUI.ViewModels
                 IsRunning = false;
                 ProgressVisible = false;
                 Progress = 0;
-                OnPropertyChanged(nameof(RunButtonText));
             });
-            _cts?.Dispose();
-            _cts = null;
         }
 
         internal static bool IsBigzip(string? path)

@@ -222,5 +222,39 @@ namespace BigZipUI.Tests
                 File.Delete(inputFile);
             }
         }
+
+        [Fact]
+        public async Task CancelCommand_WhileRunning_CancelsServiceCallAndSetsStatusCancelled()
+        {
+            _serviceMock.Setup(s => s.ResolveExecutablePath()).Returns("bz.exe");
+            _serviceMock
+                .Setup(s => s.RunAsync(It.IsAny<BigzipOptions>(), It.IsAny<CancellationToken>(), It.IsAny<IProgress<double>>()))
+                .Returns<BigzipOptions, CancellationToken, IProgress<double>?>(async (_, token, _) =>
+                {
+                    await Task.Delay(Timeout.Infinite, token);
+                    return default;
+                });
+
+            var vm = CreateVm();
+
+            var inputFile = Path.GetTempFileName();
+            try
+            {
+                vm.InputPath = inputFile;
+
+                var run = vm.RunCommand.ExecuteAsync(null);
+
+                Assert.True(vm.RunCancelCommand.CanExecute(null));
+                vm.RunCancelCommand.Execute(null);
+                await run;
+
+                Assert.Equal("Cancelled", vm.StatusMessage);
+                Assert.False(vm.IsRunning);
+            }
+            finally
+            {
+                File.Delete(inputFile);
+            }
+        }
     }
 }

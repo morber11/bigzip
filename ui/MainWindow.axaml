@@ -144,15 +144,24 @@
                     IsChecked="{Binding Unbigzip, Mode=TwoWay}" />
             </StackPanel>
 
-            <Button
-                x:Name="RunButton"
+            <StackPanel
                 Grid.Row="6"
                 Grid.Column="0"
                 Grid.ColumnSpan="3"
                 Margin="0,16,0,0"
                 HorizontalAlignment="Center"
-                Command="{Binding RunCommand}"
-                Content="{Binding RunButtonText}" />
+                Orientation="Horizontal">
+                <Button
+                    x:Name="RunButton"
+                    Command="{Binding RunCommand}"
+                    Content="Run BigZip"
+                    IsVisible="{Binding !IsRunning}" />
+                <Button
+                    x:Name="CancelButton"
+                    Command="{Binding RunCancelCommand}"
+                    Content="Cancel"
+                    IsVisible="{Binding IsRunning}" />
+            </StackPanel>
         </Grid>
 
         <ProgressBar
