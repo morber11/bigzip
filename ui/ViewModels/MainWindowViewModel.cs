@@ -98,18 +98,26 @@ namespace BigZipUI.ViewModels
 
         partial void OnUnbigzipChanged(bool value)
         {
-            if (!string.IsNullOrWhiteSpace(InputPath))
+            if (string.IsNullOrWhiteSpace(InputPath) || !IsAutomaticOutputPath(OutputPath))
             {
-                if (value)
-                {
-                    OutputPath = IsBigzip(InputPath) ? Path.ChangeExtension(InputPath, null) ?? string.Empty : InputPath;
-                }
-                else
-                {
-                    OutputPath = InputPath + BIGZIP_EXTENSION;
-                }
+                return;
+            }
+
+            if (value)
+            {
+                OutputPath = IsBigzip(InputPath) ? Path.ChangeExtension(InputPath, null) ?? string.Empty : InputPath;
+            }
+            else
+            {
+                OutputPath = InputPath + BIGZIP_EXTENSION;
             }
         }
+
+        private bool IsAutomaticOutputPath(string outputPath) =>
+            string.IsNullOrWhiteSpace(outputPath)
+            || outputPath == InputPath
+            || outputPath == InputPath + BIGZIP_EXTENSION
+            || outputPath == (Path.ChangeExtension(InputPath, null) ?? string.Empty);
 
         [RelayCommand]
         private async Task BrowseInputAsync()
@@ -239,6 +247,7 @@ namespace BigZipUI.ViewModels
                 return (false, forceOverwrite, outputExisted);
             }
 
+            // TODO: this is disgusting - clean it up later
             if (!string.IsNullOrWhiteSpace(OutputPath) && File.Exists(OutputPath))
             {
                 outputExisted = true;
@@ -246,7 +255,9 @@ namespace BigZipUI.ViewModels
                 {
                     forceOverwrite = await _confirmDialog(OutputPath);
                     if (!forceOverwrite)
+                    {
                         return (false, forceOverwrite, outputExisted);
+                    }
                 }
                 else
                 {

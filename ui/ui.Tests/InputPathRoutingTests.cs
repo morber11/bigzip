@@ -53,6 +53,20 @@ namespace BigZipUI.Tests
             Assert.Equal(@"C:\custom\output.bigzip", vm.OutputPath);
         }
 
+        [Theory]
+        [InlineData(@"C:\files\photo.jpg", @"C:\files\archive.bigzip")]
+        [InlineData(@"C:\files\archive.bigzip", @"C:\files\photo.jpg")]
+        public void CustomOutputPath_IsKeptWhenInputTypeChanges(string firstInput, string secondInput)
+        {
+            var vm = CreateVm();
+            vm.InputPath = firstInput;
+            vm.OutputPath = @"C:\custom\mine.out";
+
+            vm.InputPath = secondInput;
+
+            Assert.Equal(@"C:\custom\mine.out", vm.OutputPath);
+        }
+
         [Fact]
         public void ToggleUnbigzipTrue_WithNonBigzipInput_SetsOutputPathToInputPath()
         {
