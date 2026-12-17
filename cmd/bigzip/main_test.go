@@ -2,6 +2,9 @@ package main
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -346,5 +349,75 @@ func TestUnbigzipOntoInputIsRefused(t *testing.T) {
 	}
 	if !bytes.Equal(before, after) {
 		t.Errorf("input file was modified: got %d bytes, want %d bytes", len(after), len(before))
+	}
+}
+
+func TestUnknownModeCreatesNoOutput(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "a.txt")
+	if err := os.WriteFile(src, []byte("content"), 0644); err != nil {
+		t.Fatalf("failed to write source file: %v", err)
+	}
+
+	err := run(&config{input: src, factor: 2.0, mode: "foo"})
+	if err == nil {
+		t.Fatal("expected an error for unknown mode")
+	}
+
+	if _, err := os.Stat(src + ".bigzip"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("expected no output file after unknown mode, os.Stat error: %v", err)
+	}
+}
+
+func TestRunRoundTrip(t *testing.T) {
+	const factor = 4.0
+
+	tests := []struct {
+		name    string
+		content string
+		mode    string
+	}{
+		{"repeat", "round trip content", "repeat"},
+		{"zero", "round trip content", "zero"},
+		{"random", "round trip content", "random"},
+		{"repeat empty input", "", "repeat"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			src := filepath.Join(dir, "a.txt")
+			bigzipPath := filepath.Join(dir, "a.txt.bigzip")
+			restoredPath := filepath.Join(dir, "restored.txt")
+
+			if err := os.WriteFile(src, []byte(tt.content), 0644); err != nil {
+				t.Fatalf("failed to write source file: %v", err)
+			}
+
+			if err := run(&config{input: src, output: bigzipPath, factor: factor, mode: tt.mode}); err != nil {
+				t.Fatalf("mode %q: failed to create bigzip: %v", tt.mode, err)
+			}
+
+			info, err := os.Stat(bigzipPath)
+			if err != nil {
+				t.Fatalf("mode %q: failed to stat bigzip: %v", tt.mode, err)
+			}
+			wantSize := max(int64(math.Ceil(float64(len(tt.content))*factor)), int64(24+len(tt.content)))
+			if info.Size() != wantSize {
+				t.Errorf("mode %q: bigzip size = %d, want %d", tt.mode, info.Size(), wantSize)
+			}
+
+			if err := run(&config{input: bigzipPath, output: restoredPath, unbig: true}); err != nil {
+				t.Fatalf("mode %q: failed to unbigzip: %v", tt.mode, err)
+			}
+
+			restored, err := os.ReadFile(restoredPath)
+			if err != nil {
+				t.Fatalf("mode %q: failed to read restored file: %v", tt.mode, err)
+			}
+			if string(restored) != tt.content {
+				t.Errorf("mode %q: restored = %q, want %q", tt.mode, restored, tt.content)
+			}
+		})
 	}
 }

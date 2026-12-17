@@ -97,6 +97,20 @@ func run(cfg *config) error {
 		return errors.New("-factor must be >= 1.0")
 	}
 
+	m := strings.ToLower(cfg.mode)
+
+	var modeByte uint8
+	switch m {
+	case "repeat":
+		modeByte = 0
+	case "zero":
+		modeByte = 1
+	case "random":
+		modeByte = 2
+	default:
+		return fmt.Errorf("unknown mode '%s'", cfg.mode)
+	}
+
 	desiredTotal := int64(math.Ceil(float64(inSize) * cfg.factor))
 
 	// must account for header + original size at minimum
@@ -133,20 +147,6 @@ func run(cfg *config) error {
 			fmt.Fprintf(os.Stderr, "warning: closing output: %v\n", cerr)
 		}
 	}()
-
-	m := strings.ToLower(cfg.mode)
-
-	var modeByte uint8
-	switch m {
-	case "repeat":
-		modeByte = 0
-	case "zero":
-		modeByte = 1
-	case "random":
-		modeByte = 2
-	default:
-		return fmt.Errorf("unknown mode '%s'", cfg.mode)
-	}
 
 	// write header
 	var hdr header
