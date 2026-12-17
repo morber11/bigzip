@@ -93,6 +93,35 @@ namespace BigZipUI.Tests
         }
 
         [Fact]
+        public async Task OutputFileExists_ConfirmDialogIsGivenTheOutputPath()
+        {
+            _serviceMock.Setup(s => s.ResolveExecutablePath()).Returns("bz.exe");
+            string? captured = null;
+            var vm = CreateVm(confirmDialog: arg =>
+            {
+                captured = arg;
+                return Task.FromResult(false);
+            });
+
+            var inputFile = Path.GetTempFileName();
+            var outputFile = Path.GetTempFileName();
+            try
+            {
+                vm.InputPath = inputFile;
+                vm.OutputPath = outputFile;
+
+                await vm.RunCommand.ExecuteAsync(null);
+
+                Assert.Equal(outputFile, captured);
+            }
+            finally
+            {
+                File.Delete(inputFile);
+                File.Delete(outputFile);
+            }
+        }
+
+        [Fact]
         public async Task OutputFileExists_ConfirmDialogReturnsTrue_ServiceCalledWithForceOverwriteTrue()
         {
             _serviceMock.Setup(s => s.ResolveExecutablePath()).Returns("bz.exe");

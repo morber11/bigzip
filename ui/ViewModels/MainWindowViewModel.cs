@@ -244,7 +244,7 @@ namespace BigZipUI.ViewModels
                 outputExisted = true;
                 if (_confirmDialog is not null)
                 {
-                    forceOverwrite = await _confirmDialog($"The file '{OutputPath}' already exists");
+                    forceOverwrite = await _confirmDialog(OutputPath);
                     if (!forceOverwrite)
                         return (false, forceOverwrite, outputExisted);
                 }

@@ -53,9 +53,9 @@ public partial class MainWindow : Window
                 await dialog.ShowDialog(this);
             });
 
-        _confirmDialog = new Func<string, Task<bool>>(async (message) =>
+        _confirmDialog = new Func<string, Task<bool>>(async (filePath) =>
             {
-                var dialog = ConfirmDialog.CreateOverwriteDialog(message);
+                var dialog = ConfirmDialog.CreateOverwriteDialog(filePath);
                 return await dialog.ShowDialog(this);
             });
 
