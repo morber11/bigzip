@@ -165,10 +165,20 @@ namespace BigZipUI.ViewModels
         [RelayCommand(IncludeCancelCommand = true)]
         private async Task RunAsync(CancellationToken cancellationToken)
         {
-            var (isValid, forceOverwrite, outputExisted) = await ValidateInputsAsync();
-            if (!isValid)
+            if (!await ValidateInputAsync())
             {
                 return;
+            }
+
+            bool forceOverwrite = false;
+            if (!string.IsNullOrWhiteSpace(OutputPath) && File.Exists(OutputPath))
+            {
+                if (!await ConfirmOverwriteAsync())
+                {
+                    return;
+                }
+
+                forceOverwrite = true;
             }
 
             var exePath = _service.ResolveExecutablePath();
@@ -227,46 +237,35 @@ namespace BigZipUI.ViewModels
             }
         }
 
-        private async Task<(bool isValid, bool forceOverwrite, bool outputExisted)> ValidateInputsAsync()
+        private async Task<bool> ValidateInputAsync()
         {
-            bool forceOverwrite = false;
-            bool outputExisted = false;
-
             if (string.IsNullOrWhiteSpace(InputPath))
             {
                 if (_showDialog is not null)
                     await _showDialog("You must select a file first");
                 else
                     StatusMessage = "Error: Input file is required";
-                return (false, forceOverwrite, outputExisted);
+                return false;
             }
 
             if (!File.Exists(InputPath))
             {
                 StatusMessage = "Error: Input file does not exist";
-                return (false, forceOverwrite, outputExisted);
+                return false;
             }
 
-            // TODO: this is disgusting - clean it up later
-            if (!string.IsNullOrWhiteSpace(OutputPath) && File.Exists(OutputPath))
+            return true;
+        }
+
+        private async Task<bool> ConfirmOverwriteAsync()
+        {
+            if (_confirmDialog is null)
             {
-                outputExisted = true;
-                if (_confirmDialog is not null)
-                {
-                    forceOverwrite = await _confirmDialog(OutputPath);
-                    if (!forceOverwrite)
-                    {
-                        return (false, forceOverwrite, outputExisted);
-                    }
-                }
-                else
-                {
-                    StatusMessage = "Error: Output file already exists and no confirmation dialog available";
-                    return (false, forceOverwrite, outputExisted);
-                }
+                StatusMessage = "Error: Output file already exists and no confirmation dialog available";
+                return false;
             }
 
-            return (true, forceOverwrite, outputExisted);
+            return await _confirmDialog(OutputPath);
         }
 
         private void PrepareExecution()
