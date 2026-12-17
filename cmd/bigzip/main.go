@@ -166,20 +166,16 @@ func run(cfg *config) error {
 	// remaining space to reach desired total
 	remaining := desiredTotal - (int64(24) + int64(len(inData)))
 
-	// TODO: should move the similar calls and errors to a seperate function later that has one err check
 	switch m {
 	case "repeat":
-		if err := writeRepeat(outFile, inData, remaining); err != nil {
-			return fmt.Errorf("inflation error: %w", err)
-		}
+		err = writeRepeat(outFile, inData, remaining)
 	case "zero":
-		if err := writePad(outFile, remaining, false); err != nil {
-			return fmt.Errorf("inflation error: %w", err)
-		}
+		err = writePad(outFile, remaining, false)
 	case "random":
-		if err := writePad(outFile, remaining, true); err != nil {
-			return fmt.Errorf("inflation error: %w", err)
-		}
+		err = writePad(outFile, remaining, true)
+	}
+	if err != nil {
+		return fmt.Errorf("inflation error: %w", err)
 	}
 
 	fmt.Printf("Wrote %s (size: %d bytes)\n", outPath, desiredTotal)
